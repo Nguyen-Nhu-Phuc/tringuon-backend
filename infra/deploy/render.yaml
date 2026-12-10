@@ -1,0 +1,87 @@
+# Render Blueprint — API + Worker + AI
+# https://dashboard.render.com/blueprints
+# Postgres/Redis/S3: tạo managed services riêng rồi gắn env.
+
+services:
+  - type: web
+    name: akb-api
+    runtime: docker
+    dockerfilePath: ./BE/api/Dockerfile
+    dockerContext: ./BE/api
+    plan: starter
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3001"
+      - key: API_PREFIX
+        value: api/v1
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: REFRESH_COOKIE_SECURE
+        value: "true"
+      - key: REFRESH_COOKIE_SAME_SITE
+        value: none
+      - key: REDIS_HOST
+        sync: false
+      - key: REDIS_PORT
+        sync: false
+      - key: REDIS_PASSWORD
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_PUBLIC_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET
+        value: ai-knowledge-base
+      - key: S3_FORCE_PATH_STYLE
+        value: "true"
+      - key: AI_SERVICE_URL
+        fromService:
+          name: akb-ai
+          type: web
+          property: host
+      - key: AI_SERVICE_SECRET
+        sync: false
+
+  - type: worker
+    name: akb-worker
+    runtime: docker
+    dockerfilePath: ./BE/api/Dockerfile
+    dockerContext: ./BE/api
+    dockerCommand: node dist/worker.js
+    plan: starter
+    envVars:
+      - fromService:
+          name: akb-api
+          type: web
+          envVarKey: DATABASE_URL
+      # Mirror remaining secrets in dashboard (same as API)
+
+  - type: web
+    name: akb-ai
+    runtime: docker
+    dockerfilePath: ./BE/ai/Dockerfile
+    dockerContext: ./BE/ai
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: SERVICE_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: LLM_PROVIDER
+        value: gemini

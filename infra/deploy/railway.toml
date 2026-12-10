@@ -1,0 +1,17 @@
+# Railway — deploy từng service từ monorepo
+# https://docs.railway.app/guides/monorepo
+#
+# Services gợi ý:
+# 1) akb-api     → Dockerfile BE/api, start: default CMD
+# 2) akb-worker  → cùng image, start: node dist/worker.js
+# 3) akb-ai      → Dockerfile BE/ai
+# 4) Postgres (pgvector), Redis, (optional) MinIO volume hoặc dùng R2/S3 ngoài
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "BE/api/Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/v1/health"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
